@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicios de Ajuste de Reacciones Químicas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .reaction-input {
+            width: 45px;
+            height: 45px;
+            text-align: center;
+            border-radius: 0.375rem;
+            border: 2px solid #D1D5DB; /* gray-300 */
+            transition: border-color 0.2s;
+        }
+        .reaction-input:focus {
+            border-color: #3B82F6; /* blue-500 */
+            outline: none;
+        }
+        .chemical-formula {
+            font-size: 1.25rem; /* text-xl */
+            font-weight: 600; /* font-semibold */
+            margin: 0 0.5rem;
+        }
+        .reaction-separator {
+            font-size: 1.5rem; /* text-2xl */
+            font-weight: 600; /* font-semibold */
+            margin: 0 0.75rem;
+            color: #4B5563; /* gray-600 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800 flex items-center justify-center min-h-screen p-4">
+
+    <div id="app-container" class="w-full max-w-4xl bg-white p-6 sm:p-8 rounded-2xl shadow-lg transition-all duration-500">
+
+        <!-- Pantalla de Bienvenida y Selección de Nivel -->
+        <div id="level-selection">
+            <h1 class="text-3xl sm:text-4xl font-bold text-center text-gray-800 mb-2">Ajuste de Reacciones Químicas</h1>
+            <p class="text-center text-gray-500 mb-8">Selecciona un nivel para comenzar a practicar.</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <button onclick="startQuiz('facil')" class="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-lg text-lg transition-transform transform hover:scale-105">
+                    Fácil
+                </button>
+                <button onclick="startQuiz('medio')" class="w-full bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-6 rounded-lg text-lg transition-transform transform hover:scale-105">
+                    Medio
+                </button>
+                <button onclick="startQuiz('dificil')" class="w-full bg-red-500 hover:bg-red-600 text-white font-bold py-4 px-6 rounded-lg text-lg transition-transform transform hover:scale-105">
+                    Difícil
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla del Quiz -->
+        <div id="quiz-screen" class="hidden">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="quiz-title" class="text-2xl font-bold">Nivel: Fácil</h2>
+                <div class="text-lg font-semibold bg-gray-200 px-4 py-2 rounded-lg">
+                    <span id="current-question">1</span> / <span id="total-questions">20</span>
+                </div>
+            </div>
+
+            <div id="reaction-container" class="flex flex-wrap items-center justify-center bg-gray-50 p-6 rounded-lg min-h-[120px] mb-6">
+                <!-- La reacción se generará aquí con JavaScript -->
+            </div>
+
+            <div id="feedback-container" class="text-center mb-6 min-h-[70px]">
+                <!-- Los mensajes de feedback y la respuesta correcta se mostrarán aquí -->
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <button id="check-btn" onclick="checkAnswer()" class="w-full sm:w-auto bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-8 rounded-lg text-lg transition-transform transform hover:scale-105">
+                    Corregir
+                </button>
+                <button id="next-btn" onclick="nextReaction()" class="w-full sm:w-auto hidden bg-gray-700 hover:bg-gray-800 text-white font-bold py-3 px-8 rounded-lg text-lg transition-transform transform hover:scale-105">
+                    Siguiente
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla de Resultados Finales -->
+        <div id="score-screen" class="hidden text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">¡Nivel Completado!</h1>
+            <p class="text-2xl text-gray-600 mb-8">Tu nota final es:</p>
+            <div id="final-score" class="text-6xl font-bold text-blue-600 mb-10">
+                18 / 20
+            </div>
+            <button onclick="restartApp()" class="bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-4 px-10 rounded-lg text-xl transition-transform transform hover:scale-105">
+                Volver a empezar
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- BASE DE DATOS DE REACCIONES ---
+        const reactionsDB = {
+            facil: [
+                { reactants: ['H₂', 'O₂'], products: ['H₂O'], solution: [2, 1, 2] },
+                { reactants: ['N₂', 'H₂'], products: ['NH₃'], solution: [1, 3, 2] },
+                { reactants: ['KClO₃'], products: ['KCl', 'O₂'], solution: [2, 2, 3] },
+                { reactants: ['NaCl'], products: ['Na', 'Cl₂'], solution: [2, 2, 1] },
+                { reactants: ['Fe', 'O₂'], products: ['Fe₂O₃'], solution: [4, 3, 2] },
+                { reactants: ['C', 'O₂'], products: ['CO'], solution: [2, 1, 2] },
+                { reactants: ['SO₂', 'O₂'], products: ['SO₃'], solution: [2, 1, 2] },
+                { reactants: ['Mg', 'HCl'], products: ['MgCl₂', 'H₂'], solution: [1, 2, 1, 1] },
+                { reactants: ['Na', 'H₂O'], products: ['NaOH', 'H₂'], solution: [2, 2, 2, 1] },
+                { reactants: ['P', 'O₂'], products: ['P₂O₅'], solution: [4, 5, 2] },
+                { reactants: ['Al', 'O₂'], products: ['Al₂O₃'], solution: [4, 3, 2] },
+                { reactants: ['CH₄', 'O₂'], products: ['CO₂', 'H₂O'], solution: [1, 2, 1, 2] },
+                { reactants: ['H₂', 'Cl₂'], products: ['HCl'], solution: [1, 1, 2] },
+                { reactants: ['K', 'H₂O'], products: ['KOH', 'H₂'], solution: [2, 2, 2, 1] },
+                { reactants: ['Ag₂O'], products: ['Ag', 'O₂'], solution: [2, 4, 1] },
+                { reactants: ['Zn', 'HCl'], products: ['ZnCl₂', 'H₂'], solution: [1, 2, 1, 1] },
+                { reactants: ['Fe', 'H₂O'], products: ['Fe₃O₄', 'H₂'], solution: [3, 4, 1, 4] },
+                { reactants: ['HCl', 'NaOH'], products: ['NaCl', 'H₂O'], solution: [1, 1, 1, 1] },
+                { reactants: ['CO', 'O₂'], products: ['CO₂'], solution: [2, 1, 2] },
+                { reactants: ['Ca', 'O₂'], products: ['CaO'], solution: [2, 1, 2] }
+            ],
+            medio: [
+                { reactants: ['C₃H₈', 'O₂'], products: ['CO₂', 'H₂O'], solution: [1, 5, 3, 4] },
+                { reactants: ['FeCl₃', 'NaOH'], products: ['Fe(OH)₃', 'NaCl'], solution: [1, 3, 1, 3] },
+                { reactants: ['CS₂', 'O₂'], products: ['CO₂', 'SO₂'], solution: [1, 3, 1, 2] },
+                { reactants: ['Al(OH)₃', 'H₂SO₄'], products: ['Al₂(SO₄)₃', 'H₂O'], solution: [2, 3, 1, 6] },
+                { reactants: ['C₂H₅OH', 'O₂'], products: ['CO₂', 'H₂O'], solution: [1, 3, 2, 3] },
+                { reactants: ['NH₃', 'O₂'], products: ['NO', 'H₂O'], solution: [4, 5, 4, 6] },
+                { reactants: ['Fe₂O₃', 'CO'], products: ['Fe', 'CO₂'], solution: [1, 3, 2, 3] },
+                { reactants: ['AgNO₃', 'Cu'], products: ['Cu(NO₃)₂', 'Ag'], solution: [2, 1, 1, 2] },
+                { reactants: ['Ca(OH)₂', 'H₃PO₄'], products: ['Ca₃(PO₄)₂', 'H₂O'], solution: [3, 2, 1, 6] },
+                { reactants: ['SiO₂', 'HF'], products: ['SiF₄', 'H₂O'], solution: [1, 4, 1, 2] },
+                { reactants: ['MnO₂', 'HCl'], products: ['MnCl₂', 'Cl₂', 'H₂O'], solution: [1, 4, 1, 1, 2] },
+                { reactants: ['C₆H₁₂O₆', 'O₂'], products: ['CO₂', 'H₂O'], solution: [1, 6, 6, 6] },
+                { reactants: ['H₂S', 'O₂'], products: ['SO₂', 'H₂O'], solution: [2, 3, 2, 2] },
+                { reactants: ['Na₂CO₃', 'HCl'], products: ['NaCl', 'H₂O', 'CO₂'], solution: [1, 2, 2, 1, 1] },
+                { reactants: ['PCl₅', 'H₂O'], products: ['H₃PO₄', 'HCl'], solution: [1, 4, 1, 5] },
+                { reactants: ['Al', 'H₂SO₄'], products: ['Al₂(SO₄)₃', 'H₂'], solution: [2, 3, 1, 3] },
+                { reactants: ['K₂Cr₂O₇', 'HCl'], products: ['KCl', 'CrCl₃', 'Cl₂', 'H₂O'], solution: [1, 14, 2, 2, 3, 7] },
+                { reactants: ['Cu', 'HNO₃'], products: ['Cu(NO₃)₂', 'NO', 'H₂O'], solution: [3, 8, 3, 2, 4] },
+                { reactants: ['BaCl₂', 'Na₂SO₄'], products: ['BaSO₄', 'NaCl'], solution: [1, 1, 1, 2] },
+                { reactants: ['FeS₂', 'O₂'], products: ['Fe₂O₃', 'SO₂'], solution: [4, 11, 2, 8] }
+            ],
+            dificil: [
+                { reactants: ['Cu', 'HNO₃'], products: ['Cu(NO₃)₂', 'NO₂', 'H₂O'], solution: [1, 4, 1, 2, 2] },
+                { reactants: ['KMnO₄', 'HCl'], products: ['KCl', 'MnCl₂', 'Cl₂', 'H₂O'], solution: [2, 16, 2, 2, 5, 8] },
+                { reactants: ['I₂', 'HNO₃'], products: ['HIO₃', 'NO₂', 'H₂O'], solution: [1, 10, 2, 10, 4] },
+                { reactants: ['CrI₃', 'KOH', 'Cl₂'], products: ['K₂CrO₄', 'KIO₄', 'KCl', 'H₂O'], solution: [2, 64, 27, 2, 6, 54, 32] },
+                { reactants: ['As₂S₃', 'HNO₃', 'H₂O'], products: ['H₃AsO₄', 'H₂SO₄', 'NO'], solution: [3, 28, 4, 6, 9, 28] },
+                { reactants: ['K₄Fe(CN)₆', 'H₂SO₄', 'H₂O'], products: ['K₂SO₄', 'FeSO₄', '(NH₄)₂SO₄', 'CO'], solution: [1, 6, 6, 2, 1, 3, 6] },
+                { reactants: ['KMnO₄', 'H₂O₂', 'H₂SO₄'], products: ['MnSO₄', 'K₂SO₄', 'O₂', 'H₂O'], solution: [2, 5, 3, 2, 1, 5, 8] },
+                { reactants: ['Zn', 'NaOH', 'H₂O'], products: ['Na₂Zn(OH)₄', 'H₂'], solution: [1, 2, 2, 1, 1] },
+                { reactants: ['C₁₂H₂₂O₁₁', 'O₂'], products: ['CO₂', 'H₂O'], solution: [1, 12, 12, 11] },
+                { reactants: ['Au', 'HCl', 'HNO₃'], products: ['HAuCl₄', 'NO', 'H₂O'], solution: [1, 3, 1, 1, 1, 2] }, // Agua regia, simplificado
+                { reactants: ['P₄', 'NaOH', 'H₂O'], products: ['PH₃', 'NaH₂PO₂'], solution: [1, 3, 3, 1, 3] },
+                { reactants: ['NaBr', 'NaBrO₃', 'H₂SO₄'], products: ['Br₂', 'Na₂SO₄', 'H₂O'], solution: [5, 1, 3, 3, 3, 3] },
+                { reactants: ['H₂C₂O₄', 'KMnO₄', 'H₂SO₄'], products: ['K₂SO₄', 'MnSO₄', 'CO₂', 'H₂O'], solution: [5, 2, 3, 1, 2, 10, 8] },
+                { reactants: ['Sb₂S₃', 'HCl'], products: ['H₃SbCl₆', 'H₂S'], solution: [1, 12, 2, 3] },
+                { reactants: ['UO₂', 'HF'], products: ['UF₄', 'H₂O'], solution: [1, 4, 1, 2] },
+                { reactants: ['Ca₃(PO₄)₂', 'SiO₂', 'C'], products: ['CaSiO₃', 'P₄', 'CO'], solution: [2, 6, 10, 6, 1, 10] },
+                { reactants: ['S', 'HNO₃'], products: ['H₂SO₄', 'NO₂', 'H₂O'], solution: [1, 6, 1, 6, 2] },
+                { reactants: ['Br₂', 'SO₂', 'H₂O'], products: ['HBr', 'H₂SO₄'], solution: [1, 1, 2, 2, 1] },
+                { reactants: ['KIO₃', 'KI', 'HCl'], products: ['KCl', 'I₂', 'H₂O'], solution: [1, 5, 6, 6, 3, 3] },
+                { reactants: ['MoS₂', 'O₂'], products: ['MoO₃', 'SO₂'], solution: [2, 7, 2, 4] }
+            ]
+        };
+
+        // --- ESTADO DE LA APLICACIÓN ---
+        let currentLevel = '';
+        let currentReactions = [];
+        let currentReactionIndex = 0;
+        let score = 0;
+
+        // --- ELEMENTOS DEL DOM ---
+        const levelSelectionScreen = document.getElementById('level-selection');
+        const quizScreen = document.getElementById('quiz-screen');
+        const scoreScreen = document.getElementById('score-screen');
+        const reactionContainer = document.getElementById('reaction-container');
+        const feedbackContainer = document.getElementById('feedback-container');
+        const checkBtn = document.getElementById('check-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const quizTitle = document.getElementById('quiz-title');
+        const currentQuestionEl = document.getElementById('current-question');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const finalScoreEl = document.getElementById('final-score');
+        
+        // --- FUNCIONES LÓGICAS ---
+
+        /**
+         * Inicia el quiz para un nivel específico.
+         * @param {string} level - El nivel seleccionado ('facil', 'medio', 'dificil').
+         */
+        function startQuiz(level) {
+            currentLevel = level;
+            // Desordena las reacciones para que no siempre salgan en el mismo orden
+            currentReactions = [...reactionsDB[level]].sort(() => Math.random() - 0.5);
+            currentReactionIndex = 0;
+            score = 0;
+
+            quizTitle.textContent = `Nivel: ${level.charAt(0).toUpperCase() + level.slice(1)}`;
+            totalQuestionsEl.textContent = currentReactions.length;
+
+            levelSelectionScreen.classList.add('hidden');
+            scoreScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+
+            displayReaction();
+        }
+
+        /**
+         * Muestra la reacción actual en la pantalla.
+         */
+        function displayReaction() {
+            feedbackContainer.innerHTML = '';
+            reactionContainer.innerHTML = '';
+            currentQuestionEl.textContent = currentReactionIndex + 1;
+
+            const reaction = currentReactions[currentReactionIndex];
+            
+            // Construye la ecuación con inputs
+            buildEquation(reaction.reactants, reactionContainer);
+            
+            const arrow = document.createElement('span');
+            arrow.className = 'reaction-separator';
+            arrow.textContent = '→';
+            reactionContainer.appendChild(arrow);
+            
+            buildEquation(reaction.products, reactionContainer, reaction.reactants.length);
+            
+            checkBtn.classList.remove('hidden');
+            nextBtn.classList.add('hidden');
+        }
+
+        /**
+         * Ayudante para construir los reactivos o productos de la ecuación.
+         * @param {Array<string>} molecules - Array de fórmulas moleculares.
+         * @param {HTMLElement} container - Elemento donde se insertará la ecuación.
+         * @param {number} offset - Offset para los IDs de los inputs (para productos).
+         */
+        function buildEquation(molecules, container, offset = 0) {
+            molecules.forEach((mol, i) => {
+                // Añade el '+' si no es el primer elemento
+                if (i > 0) {
+                    const plus = document.createElement('span');
+                    plus.className = 'reaction-separator';
+                    plus.textContent = '+';
+                    container.appendChild(plus);
+                }
+                
+                // Input para el coeficiente
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.min = '1';
+                input.className = 'reaction-input';
+                input.id = `coeff-${i + offset}`;
+                input.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') {
+                        checkAnswer();
+                    }
+                });
+                container.appendChild(input);
+
+                // Fórmula química
+                const formula = document.createElement('span');
+                formula.className = 'chemical-formula';
+                formula.innerHTML = formatFormula(mol);
+                container.appendChild(formula);
+            });
+        }
+
+        /**
+         * Formatea la fórmula para mostrar subíndices correctamente.
+         * @param {string} formula - La fórmula química.
+         * @returns {string} - La fórmula formateada con etiquetas <sub>.
+         */
+        function formatFormula(formula) {
+            return formula.replace(/(\d+)/g, '<sub>$1</sub>');
+        }
+
+        /**
+         * Comprueba la respuesta del usuario.
+         */
+        function checkAnswer() {
+            const reaction = currentReactions[currentReactionIndex];
+            const totalCoeffs = reaction.reactants.length + reaction.products.length;
+            const userSolution = [];
+
+            for (let i = 0; i < totalCoeffs; i++) {
+                const input = document.getElementById(`coeff-${i}`);
+                // Si el input está vacío, se considera 1. Si no, se convierte a número.
+                const val = input.value ? parseInt(input.value, 10) : 1;
+                userSolution.push(val);
+                input.disabled = true; // Deshabilita el input después de corregir
+            }
+
+            const isCorrect = JSON.stringify(userSolution) === JSON.stringify(reaction.solution);
+
+            feedbackContainer.innerHTML = ''; // Limpia feedback anterior
+
+            const feedbackMessage = document.createElement('p');
+            feedbackMessage.className = `text-2xl font-bold mb-2 ${isCorrect ? 'text-green-600' : 'text-red-600'}`;
+            feedbackMessage.textContent = isCorrect ? '¡Correcto!' : 'Incorrecto';
+            
+            if (isCorrect) {
+                score++;
+            }
+
+            const correctAnswer = document.createElement('div');
+            correctAnswer.className = 'text-lg text-gray-700';
+            correctAnswer.innerHTML = `<strong>La respuesta correcta es:</strong> ${getCorrectReactionString(reaction)}`;
+
+            feedbackContainer.appendChild(feedbackMessage);
+            feedbackContainer.appendChild(correctAnswer);
+
+            checkBtn.classList.add('hidden');
+            nextBtn.classList.remove('hidden');
+            nextBtn.focus();
+        }
+
+        /**
+         * Construye la cadena de texto de la reacción balanceada.
+         * @param {object} reaction - El objeto de la reacción.
+         * @returns {string} - La cadena de texto de la reacción correcta.
+         */
+        function getCorrectReactionString(reaction) {
+            let str = '';
+            const { reactants, products, solution } = reaction;
+            
+            reactants.forEach((mol, i) => {
+                if (solution[i] > 1) str += `<strong class="text-blue-600">${solution[i]}</strong>`;
+                str += formatFormula(mol);
+                if (i < reactants.length - 1) str += ' + ';
+            });
+
+            str += ' → ';
+
+            products.forEach((mol, i) => {
+                const solIndex = reactants.length + i;
+                if (solution[solIndex] > 1) str += `<strong class="text-blue-600">${solution[solIndex]}</strong>`;
+                str += formatFormula(mol);
+                if (i < products.length - 1) str += ' + ';
+            });
+            return str;
+        }
+
+        /**
+         * Pasa a la siguiente reacción o muestra la pantalla de puntuación.
+         */
+        function nextReaction() {
+            currentReactionIndex++;
+            if (currentReactionIndex < currentReactions.length) {
+                displayReaction();
+                document.getElementById('coeff-0').focus();
+            } else {
+                showScore();
+            }
+        }
+
+        /**
+         * Muestra la puntuación final.
+         */
+        function showScore() {
+            quizScreen.classList.add('hidden');
+            scoreScreen.classList.remove('hidden');
+            finalScoreEl.textContent = `${score} / ${currentReactions.length}`;
+        }
+        
+        /**
+         * Reinicia la aplicación a la pantalla de selección de nivel.
+         */
+        function restartApp() {
+            scoreScreen.classList.add('hidden');
+            quizScreen.classList.add('hidden');
+            levelSelectionScreen.classList.remove('hidden');
+        }
+
+    </script>
+</body>
+</html>
